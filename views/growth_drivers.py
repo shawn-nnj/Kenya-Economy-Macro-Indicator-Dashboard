@@ -49,14 +49,64 @@ st.title(":material/trending_up: Growth Drivers: What Moved Kenya's GDP")
 st.caption("Which sectors pushed Kenya's economy forward each year, and which held it back. "
            "Pick a year to update every number and chart below.")
 
-year_col, reset_col = st.columns([5, 1])
-with year_col:
-    year = st.segmented_control("Year", options=YEARS, default=LAST, key="gd_year",
-                                label_visibility="collapsed")
-with reset_col:
-    reset_button({"gd_year": LAST}, key="gd_reset")
-if year is None:
-    year = LAST
+# ---- year picker: 2023 to 2025 always visible, 2017-2022 slide out on click ----
+RECENT = [y for y in YEARS if y >= 2023]   # always visible
+EARLY = [y for y in YEARS if y < 2023]
+st.session_state.setdefault("gd_year", LAST)             # the one selected year
+st.session_state.setdefault("gd_early_open", False)      # are the earlier years showing?
+
+
+def _pick(group):
+    key = "gd_year_" + group
+    other = "gd_year_early" if group == "recent" else "gd_year_recent"
+    v = st.session_state[key]
+    if v is None:                                        # clicking the selected year again keeps it selected
+        st.session_state[key] = st.session_state["gd_year"]
+        return
+    st.session_state["gd_year"] = v
+    st.session_state[other] = None
+    if group == "early":
+        st.session_state["gd_early_open"] = True
+
+
+def _toggle_early():
+    st.session_state["gd_early_open"] = not st.session_state["gd_early_open"]
+
+
+# keep both controls in step with the one selected year
+_y = st.session_state["gd_year"]
+st.session_state["gd_year_recent"] = _y if _y in RECENT else None
+st.session_state["gd_year_early"] = _y if _y in EARLY else None
+
+_open = st.session_state["gd_early_open"]
+st.markdown(f"""
+<style>
+.st-key-gd_early {{
+    overflow: hidden;
+    max-width: {"640px" if _open else "0px"};
+    opacity: {1 if _open else 0};
+    pointer-events: {"auto" if _open else "none"};
+    transition: max-width .5s ease, opacity .4s ease;
+}}
+.st-key-gd_early > * {{ min-width: max-content; }}
+/* 2023 to 2025 and Reset stay pinned to the far right and never move */
+.st-key-gd_right {{ margin-left: auto; }}
+</style>
+""", unsafe_allow_html=True)
+
+with st.container(horizontal=True, vertical_alignment="center", key="gd_row"):
+    with st.container(horizontal=True, vertical_alignment="center", width="content", key="gd_left"):
+        st.button("Earlier years" if not _open else "Hide earlier years", key="gd_early_btn",
+                  on_click=_toggle_early, icon=":material/history:")
+        with st.container(key="gd_early", width="content"):
+            st.segmented_control("Earlier years", EARLY, key="gd_year_early", on_change=_pick,
+                                 args=("early",), label_visibility="collapsed")
+    with st.container(horizontal=True, vertical_alignment="center", width="content", key="gd_right"):
+        st.segmented_control("Recent years", RECENT, key="gd_year_recent", on_change=_pick,
+                             args=("recent",), label_visibility="collapsed")
+        reset_button({"gd_year": LAST, "gd_early_open": False}, key="gd_reset")
+
+year = st.session_state["gd_year"]
 
 st.subheader(f"{year} at a Glance")
 st.caption("Headline numbers for the selected year, compared with the year before.")
