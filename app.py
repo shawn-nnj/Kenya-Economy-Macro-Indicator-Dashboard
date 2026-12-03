@@ -13,6 +13,7 @@ pages = [
             icon=":material/trending_up:", default=True),
     st.Page("views/sector_analysis.py", title="Sector analysis",
             icon=":material/pie_chart:"),
-    st.Page("views/macro_indicators.py", title="Macro Indicators",
+    st.Page("views/macro_indicators.py", title="Macro indicators",
             icon=":material/monitoring:"),
 ]
+st.navigation(pages, position="top").run()
