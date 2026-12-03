@@ -1,3 +1,4 @@
+import os
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
@@ -45,7 +46,7 @@ def short(n):
 
 
 @st.cache_data
-def load():
+def load(stamp):          # stamp = file date, so new data is picked up after a redeploy
     df = pd.read_csv("gdp_all.csv")
     real = df[df["Prices"] == "Constant"].pivot(
         index="Industry", columns="Year", values="Ksh Million")
@@ -54,7 +55,7 @@ def load():
     return real, nom
 
 
-real, nom = load()
+real, nom = load(os.path.getmtime("gdp_all.csv"))
 gdp_r = real.loc[GDP]
 
 # sectors ranked by share of GDP in the latest year (largest first)

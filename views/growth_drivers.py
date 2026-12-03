@@ -1,3 +1,4 @@
+import os
 import textwrap
 
 import pandas as pd
@@ -18,7 +19,7 @@ CHART_H = 820
 
 # ---------- data ----------
 @st.cache_data
-def load():
+def load(stamp):          # stamp = file date, so new data is picked up after a redeploy
     def get(name):
         return pd.read_csv(f"{name}.csv").set_index("Industry")
     contrib, nom = get("contrib"), get("nom")
@@ -29,7 +30,7 @@ def load():
     return contrib, nom, gdp
 
 
-contrib, nom, gdp = load()
+contrib, nom, gdp = load(os.path.getmtime("contrib.csv"))
 
 
 def kpi_name(name, limit=None):

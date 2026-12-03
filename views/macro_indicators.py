@@ -1,3 +1,4 @@
+import os
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
@@ -35,11 +36,11 @@ LABELS = {c: l for c, l, u, dv in INDICATORS}
 
 
 @st.cache_data
-def load():
+def load(stamp):          # stamp = file date, so new data is picked up after a redeploy
     return pd.read_csv("monthly.csv", index_col=0, parse_dates=True)
 
 
-m = load()
+m = load(os.path.getmtime("monthly.csv"))
 first_date, last_date = m.index.min(), m.index.max()
 
 # latest month with data for each indicator, and where it comes from
