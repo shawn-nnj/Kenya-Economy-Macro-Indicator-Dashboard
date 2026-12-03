@@ -4,50 +4,16 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
-from shared import section, display_name
+from shared import section, display_name, reset_button
+from theme import (page_css, CARD, TEXT, MUTED, TEAL, AMBER, RED as T_RED, GREY as T_GREY,
+                   GRID, ZERO)
 
-st.markdown("""
-<style>
-.stApp {background-color: #F3F5F8;}
-h1, h2, h3, h5 {color: #1F4E79 !important;}
+st.markdown(page_css("Menu"), unsafe_allow_html=True)
 
-[data-testid="stMetric"] {
-    background: white; border: 1px solid #E1E6EC; border-top: 3px solid #2E86C1;
-    border-radius: 10px; padding: 14px 18px;
-    box-shadow: 0 1px 3px rgba(16,24,40,0.08);
-    box-sizing: border-box; overflow: hidden;
-}
-[data-testid="stMetricLabel"] {color: #5B6573;}
-[data-testid="stMetricValue"], [data-testid="stMetricValue"] * {
-    font-size: 1.65rem; font-weight: 700; color: #1F4E79;
-    white-space: nowrap; line-height: 1.25;
-}
-[class*="st-key-card"] {
-    background: white; border: 1px solid #E1E6EC; border-top: 3px solid #2E86C1;
-    border-radius: 10px; padding: 14px 18px;
-    box-shadow: 0 1px 3px rgba(16,24,40,0.08);
-}
-
-/* sidebar opener labelled "Menu" */
-[data-testid="stExpandSidebarButton"], [data-testid="stSidebarCollapsedControl"],
-[data-testid="collapsedControl"], [data-testid*="xpandSidebar"] {
-    background: #1F4E79 !important; border-radius: 8px; padding: 4px 12px;
-    display: flex !important; align-items: center; gap: 6px; width: auto !important;
-}
-[data-testid="stExpandSidebarButton"] *, [data-testid="stSidebarCollapsedControl"] *,
-[data-testid="collapsedControl"] *, [data-testid*="xpandSidebar"] * {
-    color: white !important; fill: white !important;
-}
-[data-testid="stExpandSidebarButton"]::after, [data-testid="stSidebarCollapsedControl"]::after,
-[data-testid="collapsedControl"]::after, [data-testid*="xpandSidebar"]::after {
-    content: "Menu"; color: white; font-weight: 600; font-size: 0.95rem;
-}
-</style>
-""", unsafe_allow_html=True)
-
-BLUE, GREY, RED = "#1F4E79", "#C9CED6", "#C0392B"
-YEARS = list(range(2017, 2024))
-CHART_H = 720
+BLUE, GREY, RED = TEAL, T_GREY, T_RED
+YEARS = list(range(2017, 2026))
+LAST = YEARS[-1]
+CHART_H = 820
 
 
 # ---------- data ----------
@@ -70,7 +36,7 @@ def kpi_name(name, limit=None):
     return display_name(name)                     # full name, never cut
 
 
-def axis_name(name, width=26):
+def axis_name(name, width=36):
     return "<br>".join(textwrap.wrap(display_name(name), width))   # wrap long names, don't cut
 
 
@@ -83,10 +49,14 @@ st.title(":material/trending_up: Growth Drivers: What Moved Kenya's GDP")
 st.caption("Which sectors pushed Kenya's economy forward each year, and which held it back. "
            "Pick a year to update every number and chart below.")
 
-year = st.segmented_control("Year", options=YEARS, default=2023,
-                            label_visibility="collapsed")
+year_col, reset_col = st.columns([5, 1])
+with year_col:
+    year = st.segmented_control("Year", options=YEARS, default=LAST, key="gd_year",
+                                label_visibility="collapsed")
+with reset_col:
+    reset_button({"gd_year": LAST}, key="gd_reset")
 if year is None:
-    year = 2023
+    year = LAST
 
 st.subheader(f"{year} at a Glance")
 st.caption("Headline numbers for the selected year, compared with the year before.")
@@ -153,13 +123,13 @@ def drivers_chart(y):
 
     span = max(vals) - min(0, min(vals))
     fig.update_layout(
-        font=dict(color="#222"), paper_bgcolor="white", plot_bgcolor="white",
-        height=CHART_H, margin=dict(l=220, r=30, t=30, b=60), showlegend=False,
+        font=dict(color=TEXT), paper_bgcolor=CARD, plot_bgcolor=CARD,
+        height=CHART_H, margin=dict(l=250, r=30, t=30, b=60), showlegend=False,
         xaxis=dict(title="Contribution (percentage points)",
-                   showgrid=True, gridcolor="#EEF1F5", zeroline=True,
-                   zerolinecolor="#999", color="#222",
+                   showgrid=True, gridcolor=GRID, zeroline=True,
+                   zerolinecolor=ZERO, color=TEXT,
                    range=[min(0, min(vals)) - 0.06 * span, max(vals) + 0.16 * span]),
-        yaxis=dict(color="#222", automargin=True, tickfont=dict(size=12)))
+        yaxis=dict(color=TEXT, automargin=True, tickfont=dict(size=11)))
     if total > 0:
         t4 = s.sort_values(ascending=False).head(4).sum() / total * 100
         finding = (f"{display_name(s.index[-1])} added {s.iloc[-1]:.2f} pp of the "
@@ -172,7 +142,7 @@ def drivers_chart(y):
 def trend_chart(selected):
     vals = [growth_of(y) for y in YEARS]
     colors = [RED if y == 2020 else BLUE if y == 2021 else GREY for y in YEARS]
-    outline = ["#111111" if y == selected else "rgba(0,0,0,0)" for y in YEARS]
+    outline = [AMBER if y == selected else "rgba(0,0,0,0)" for y in YEARS]
     fig = go.Figure(go.Bar(
         x=[str(y) for y in YEARS], y=[float(v) for v in vals], marker_color=colors,
         marker_line_color=outline, marker_line_width=2.5,
@@ -183,11 +153,11 @@ def trend_chart(selected):
     fig.add_annotation(x=i21, y=vals[i21], text="Rebound", showarrow=False,
                        yshift=34, font=dict(size=11, color=BLUE))
     fig.update_layout(
-        font=dict(color="#222"), paper_bgcolor="white", plot_bgcolor="white",
+        font=dict(color=TEXT), paper_bgcolor=CARD, plot_bgcolor=CARD,
         height=CHART_H, margin=dict(l=70, r=20, t=30, b=60), showlegend=False,
-        xaxis=dict(type="category", color="#222"),
-        yaxis=dict(title="Real GDP growth (%)", showgrid=True, gridcolor="#EEF1F5",
-                   zeroline=True, zerolinecolor="#999", color="#222",
+        xaxis=dict(type="category", color=TEXT),
+        yaxis=dict(title="Real GDP growth (%)", showgrid=True, gridcolor=GRID,
+                   zeroline=True, zerolinecolor=ZERO, color=TEXT,
                    range=[-2, max(float(v) for v in vals) + 2.5], automargin=True))
     v20, v21 = vals[i20], vals[i21]
     word = "shrank" if v20 < 0 else "grew only"
@@ -209,7 +179,7 @@ with left.container(key="card_drivers"):
 
 with right.container(key="card_trend"):
     section(":material/show_chart: Real GDP Growth Over Time",
-            f"Annual real GDP growth, 2017 to 2023. The selected year ({year}) has a dark "
+            f"Annual real GDP growth, 2017 to {LAST}. The selected year ({year}) has an amber "
             f"outline; COVID-19 is shown in red and the rebound in blue.",
             find_t, min_h=150)
     st.plotly_chart(fig_t, theme=None)
@@ -217,5 +187,6 @@ with right.container(key="card_trend"):
 st.caption("Contribution to growth = change in a sector's real output divided by the "
            "previous year's GDP, in percentage points; contributions add up to real GDP growth. "
            "Nominal GDP is the sum of sector value added at current prices.")
-st.caption("Source: Kenya National Bureau of Statistics (KNBS), GDP by activity; "
-           "author's calculations. 2022 and 2023 figures are provisional and may be revised.")
+st.caption("Source: Kenya National Bureau of Statistics (KNBS), Economic Survey 2026 and Kenya Facts "
+           "and Figures 2026, GDP by activity; author's calculations. 2025 figures are "
+           "provisional and earlier years have been revised by KNBS.")
