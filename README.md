@@ -100,4 +100,4 @@ monthly.csv             monthly macro indicators (CBK, KNBS)
 
 ## Author
 
-[Your name] · [LinkedIn or email]
+Shawn Njoroge · Email: shwnnjrg@gmail . Linkedin: www.linkedin.com/in/shawn-njoroge
