@@ -2,7 +2,7 @@
 
 An interactive dashboard that shows where Kenya's economic growth comes from and how the main macro indicators are moving. It is built with Python and Streamlit, using only public data from the Kenya National Bureau of Statistics (KNBS) and the Central Bank of Kenya (CBK).
 
-**Live app:** [add your Streamlit link here]
+**Live app:** https://kenya-economy-macro-indicator-dashboard.streamlit.app/
 
 ## Why this exists
 
